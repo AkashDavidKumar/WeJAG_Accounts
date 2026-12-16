@@ -4,6 +4,87 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900;
+    background-color: #f3f2ee;
+    color: #1f201d;
+  }
+}
+
+@layer components {
+  /* Tactile elevated card surface */
+  .ui-card {
+    background-color: #ffffff;
+    border: 1px solid #e4e2dc;
+    border-radius: 1.5rem;
+    box-shadow:
+      0 10px 28px -10px rgba(31, 32, 29, 0.08),
+      0 2px 8px -2px rgba(31, 32, 29, 0.04),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  /* Tactile mint primary pill button */
+  .ui-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-all duration-150;
+    background-color: #a3ebd0;
+    color: #123325;
+    border: 1px solid #84dec0;
+    box-shadow:
+      0 6px 16px -4px rgba(102, 214, 174, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  }
+  .ui-btn-primary:hover:not(:disabled) {
+    background-color: #8ee4c4;
+    transform: translateY(-1px);
+  }
+  .ui-btn-primary:active:not(:disabled) {
+    transform: translateY(0);
+  }
+  .ui-btn-primary:disabled {
+    background-color: #d7d6d1;
+    border-color: #c8c7c1;
+    color: #7a7a75;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  /* Tactile neutral secondary pill button */
+  .ui-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all duration-150;
+    background-color: #efede7;
+    color: #2b2c28;
+    border: 1px solid #dcd9d0;
+    box-shadow:
+      0 2px 6px -1px rgba(31, 32, 29, 0.05),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+  .ui-btn-secondary:hover:not(:disabled) {
+    background-color: #e6e3db;
+  }
+  .ui-btn-secondary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  /* Tactile recessed input */
+  .ui-input {
+    @apply w-full rounded-2xl text-sm outline-none transition-all duration-150;
+    background-color: #f8f7f4;
+    color: #1f201d;
+    border: 1.5px solid #dcd9d0;
+    box-shadow: inset 0 2px 4px rgba(31, 32, 29, 0.04);
+  }
+  .ui-input:focus {
+    background-color: #ffffff;
+    border-color: #63d4ab;
+    box-shadow:
+      0 0 0 4px rgba(163, 235, 208, 0.45),
+      inset 0 1px 2px rgba(31, 32, 29, 0.02);
+  }
+
+  /* Tactile pill segmented track */
+  .ui-pill-track {
+    background-color: #e4e2db;
+    border-radius: 9999px;
+    padding: 0.25rem;
+    box-shadow: inset 0 2px 4px rgba(31, 32, 29, 0.08);
   }
 }

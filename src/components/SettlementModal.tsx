@@ -1,6 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FileUp, Loader2, X } from 'lucide-react';
+import { FileUp, IndianRupee, Loader2, X } from 'lucide-react';
 import type {
   FileUploadPayload,
   Member,
@@ -30,7 +30,9 @@ export function SettlementModal({
   const today = new Date().toISOString().slice(0, 10);
 
   const [date, setDate] = useState(today);
-  const [fromMember, setFromMember] = useState(members[1]?.Name || members[0]?.Name || '');
+  const [fromMember, setFromMember] = useState(
+    members[1]?.Name || members[0]?.Name || ''
+  );
   const [toMember, setToMember] = useState(members[0]?.Name || '');
   const [amount, setAmount] = useState('');
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('UPI');
@@ -105,7 +107,9 @@ export function SettlementModal({
       });
       onClose();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to record settlement.');
+      setFormError(
+        err instanceof Error ? err.message : 'Failed to record settlement.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -114,26 +118,27 @@ export function SettlementModal({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => !isSubmitting && onClose()}
-            className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#1F201D]/45 backdrop-blur-xs"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.97, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 12 }}
-            className="relative z-10 my-8 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+            className="ui-card relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden"
           >
-            <div className="mb-5 flex items-center justify-between">
+            {/* Fixed Header */}
+            <div className="flex items-center justify-between border-b border-[#EAE8E1] bg-[#FAF9F6] px-6 py-4">
               <div>
-                <h3 className="text-lg font-bold text-slate-900">
+                <h3 className="text-base font-bold text-[#1F201D] sm:text-lg">
                   Record Settlement
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#6B6D68]">
                   Log a repayment between co-founders.
                 </p>
               </div>
@@ -141,22 +146,27 @@ export function SettlementModal({
                 type="button"
                 disabled={isSubmitting}
                 onClick={onClose}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-full p-1.5 text-[#6B6D68] transition hover:bg-[#EAE8E1] hover:text-[#1F201D]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Scrollable Body */}
+            <form
+              id="settlement-form"
+              onSubmit={handleSubmit}
+              className="flex-1 space-y-4 overflow-y-auto px-6 py-5"
+            >
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#2B2C28]">
                     From (Payer)
                   </label>
                   <select
                     value={fromMember}
                     onChange={(e) => setFromMember(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                    className="ui-input px-3.5 py-2.5"
                   >
                     {members.map((m) => (
                       <option key={m.MemberID} value={m.Name}>
@@ -167,13 +177,13 @@ export function SettlementModal({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#2B2C28]">
                     To (Recipient)
                   </label>
                   <select
                     value={toMember}
                     onChange={(e) => setToMember(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                    className="ui-input px-3.5 py-2.5"
                   >
                     {members.map((m) => (
                       <option key={m.MemberID} value={m.Name}>
@@ -184,42 +194,45 @@ export function SettlementModal({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Amount (₹)
+                  <label className="mb-1.5 block text-xs font-semibold text-[#2B2C28]">
+                    Amount (₹) <span className="text-[#C74B45]">*</span>
                   </label>
-                  <input
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    placeholder="0.00"
-                    required
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-sm outline-none focus:border-indigo-500"
-                  />
+                  <div className="relative">
+                    <IndianRupee className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#868882]" />
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      placeholder="0.00"
+                      required
+                      className="ui-input py-2.5 pl-9 pr-3.5 font-mono font-medium"
+                    />
+                  </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Date
+                  <label className="mb-1.5 block text-xs font-semibold text-[#2B2C28]">
+                    Date <span className="text-[#C74B45]">*</span>
                   </label>
                   <input
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
                     required
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                    className="ui-input px-3.5 py-2.5"
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#2B2C28]">
                     Payment Mode
                   </label>
                   <select
                     value={paymentMode}
                     onChange={(e) => setPaymentMode(e.target.value as PaymentMode)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                    className="ui-input px-3.5 py-2.5"
                   >
                     {PAYMENT_MODES.map((mode) => (
                       <option key={mode} value={mode}>
@@ -231,11 +244,11 @@ export function SettlementModal({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-[#2B2C28]">
                   Payment Proof (Optional, max 5 MB)
                 </label>
-                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-600 transition hover:border-indigo-400 hover:bg-indigo-50/30">
-                  <FileUp className="h-4 w-4 shrink-0 text-indigo-600" />
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-dashed border-[#C8C7C1] bg-[#F8F7F4] px-4 py-3 text-xs text-[#5A5B56] transition hover:border-[#63D4AB] hover:bg-[#D9F7EA]/30">
+                  <FileUp className="h-4 w-4 shrink-0 text-[#1E8E63]" />
                   <span className="truncate">
                     {proofFile ? proofFile.name : 'Upload UPI screenshot or PDF...'}
                   </span>
@@ -247,14 +260,14 @@ export function SettlementModal({
                   />
                 </label>
                 {fileError && (
-                  <p className="mt-1 text-xs font-medium text-rose-600">
+                  <p className="mt-1 text-xs font-semibold text-[#9B2C27]">
                     {fileError}
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-[#2B2C28]">
                   Notes (Optional)
                 </label>
                 <textarea
@@ -262,35 +275,37 @@ export function SettlementModal({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="UPI ref ID, remarks..."
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                  className="ui-input px-3.5 py-2"
                 />
               </div>
 
               {formError && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+                <div className="rounded-full border border-[#E5908B] bg-[#F3A29E]/80 px-4 py-2 text-xs font-semibold text-[#691916]">
                   {formError}
                 </div>
               )}
-
-              <div className="flex justify-end gap-2.5 pt-2">
-                <button
-                  type="button"
-                  disabled={isSubmitting}
-                  onClick={onClose}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {isSubmitting ? 'Recording...' : 'Record Settlement'}
-                </button>
-              </div>
             </form>
+
+            {/* Fixed Footer */}
+            <div className="flex items-center justify-end gap-2.5 border-t border-[#EAE8E1] bg-[#FAF9F6] px-6 py-4">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={onClose}
+                className="ui-btn-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="settlement-form"
+                disabled={isSubmitting}
+                className="ui-btn-primary"
+              >
+                {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isSubmitting ? 'Recording...' : 'Record Settlement'}
+              </button>
+            </div>
           </motion.div>
         </div>
       )}

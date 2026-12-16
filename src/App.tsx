@@ -21,6 +21,7 @@ import {
 import { calculateFinancialSummary } from './utils/finance';
 import { LoginScreen } from './components/LoginScreen';
 import { Navbar, type ActiveTab } from './components/Navbar';
+import { AnalyticsDashboardView } from './components/AnalyticsDashboardView';
 import { DashboardView } from './components/DashboardView';
 import { TransactionsView } from './components/TransactionsView';
 import { SettlementsView } from './components/SettlementsView';
@@ -31,6 +32,7 @@ import { ToastContainer, type ToastMessage } from './components/Toast';
 
 const STORAGE_TOKEN_KEY = 'wejag_ledger_token';
 const STORAGE_ROLE_KEY = 'wejag_ledger_role';
+const STORAGE_USER_KEY = 'wejag_ledger_username';
 
 export function App() {
   const [token, setToken] = useState<string>(
@@ -38,6 +40,9 @@ export function App() {
   );
   const [role, setRole] = useState<MemberRole | null>(
     () => (localStorage.getItem(STORAGE_ROLE_KEY) as MemberRole | null) || null
+  );
+  const [username, setUsername] = useState<string>(
+    () => localStorage.getItem(STORAGE_USER_KEY) || ''
   );
 
   const [data, setData] = useState<AppData | null>(null);
@@ -83,14 +88,20 @@ export function App() {
         setData(res.data);
         setRole(res.role);
         localStorage.setItem(STORAGE_ROLE_KEY, res.role);
+        if (res.username) {
+          setUsername(res.username);
+          localStorage.setItem(STORAGE_USER_KEY, res.username);
+        }
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Failed to fetch data.';
         pushToast('error', msg);
         if (msg.toLowerCase().includes('unauthorized')) {
           localStorage.removeItem(STORAGE_TOKEN_KEY);
           localStorage.removeItem(STORAGE_ROLE_KEY);
+          localStorage.removeItem(STORAGE_USER_KEY);
           setToken('');
           setRole(null);
+          setUsername('');
           setData(null);
         }
       } finally {
@@ -107,21 +118,24 @@ export function App() {
     }
   }, [token, loadData]);
 
-  const handleLogin = async (passcode: string) => {
-    const res = await verifyAuth(passcode);
-    const clean = passcode.trim();
-    localStorage.setItem(STORAGE_TOKEN_KEY, clean);
+  const handleLogin = async (uname: string, password: string) => {
+    const res = await verifyAuth(uname, password);
+    localStorage.setItem(STORAGE_TOKEN_KEY, res.token);
     localStorage.setItem(STORAGE_ROLE_KEY, res.role);
-    setToken(clean);
+    localStorage.setItem(STORAGE_USER_KEY, res.username);
+    setToken(res.token);
     setRole(res.role);
-    pushToast('success', `Signed in as ${res.role}.`);
+    setUsername(res.username);
+    pushToast('success', `Signed in as ${res.username} (${res.role}).`);
   };
 
   const handleLogout = () => {
     localStorage.removeItem(STORAGE_TOKEN_KEY);
     localStorage.removeItem(STORAGE_ROLE_KEY);
+    localStorage.removeItem(STORAGE_USER_KEY);
     setToken('');
     setRole(null);
+    setUsername('');
     setData(null);
     setActiveTab('dashboard');
   };
@@ -185,68 +199,89 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#F3F2EE] md:flex">
       <Navbar
         activeTab={activeTab}
         onTabChange={setActiveTab}
         role={role}
+        username={username}
         isRefreshing={isRefreshing}
         onRefresh={() => loadData(token, true)}
         onLogout={handleLogout}
       />
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-        {isInitialLoading || !data || !summary ? (
-          <div className="flex flex-col items-center justify-center py-24 text-slate-500">
-            <Loader2 className="mb-3 h-8 w-8 animate-spin text-indigo-600" />
-            <p className="text-sm font-medium">Loading ledger data...</p>
-          </div>
-        ) : (
-          <>
-            {activeTab === 'dashboard' && (
-              <DashboardView
-                summary={summary}
-                role={role}
-                onQuickSettle={(tr) => {
-                  setPrefillTransfer(tr);
-                  setSettlementModalOpen(true);
-                }}
-                onOpenAddTransaction={() => {
-                  setEditingTx(null);
-                  setTxModalOpen(true);
-                }}
-              />
-            )}
+      <main className="min-w-0 flex-1 px-4 pb-24 pt-6 sm:px-6 md:px-8 md:py-8">
+        <div className="mx-auto max-w-6xl">
+          {isInitialLoading || !data || !summary ? (
+            <div className="flex flex-col items-center justify-center py-24 text-[#6B6D68]">
+              <Loader2 className="mb-3 h-8 w-8 animate-spin text-[#1E8E63]" />
+              <p className="text-sm font-medium">Loading ledger data...</p>
+            </div>
+          ) : (
+            <>
+              {activeTab === 'dashboard' && (
+                <AnalyticsDashboardView
+                  transactions={data.transactions}
+                  settlements={data.settlements}
+                  summary={summary}
+                  role={role}
+                  onOpenAddTransaction={() => {
+                    setEditingTx(null);
+                    setTxModalOpen(true);
+                  }}
+                  onNavigate={(tab) => setActiveTab(tab)}
+                />
+              )}
 
-            {activeTab === 'transactions' && (
-              <TransactionsView
-                transactions={data.transactions}
-                role={role}
-                onAdd={() => {
-                  setEditingTx(null);
-                  setTxModalOpen(true);
-                }}
-                onEdit={(tx) => {
-                  setEditingTx(tx);
-                  setTxModalOpen(true);
-                }}
-                onCancel={(tx) => setCancelTarget({ kind: 'tx', item: tx })}
-              />
-            )}
+              {activeTab === 'overview' && (
+                <DashboardView
+                  summary={summary}
+                  role={role}
+                  onQuickSettle={(tr) => {
+                    setPrefillTransfer(tr);
+                    setSettlementModalOpen(true);
+                  }}
+                  onOpenAddTransaction={() => {
+                    setEditingTx(null);
+                    setTxModalOpen(true);
+                  }}
+                />
+              )}
 
-            {activeTab === 'settlements' && (
-              <SettlementsView
-                settlements={data.settlements}
-                role={role}
-                onAdd={() => {
-                  setPrefillTransfer(null);
-                  setSettlementModalOpen(true);
-                }}
-                onCancel={(s) => setCancelTarget({ kind: 'settlement', item: s })}
-              />
-            )}
-          </>
-        )}
+              {activeTab === 'transactions' && (
+                <TransactionsView
+                  transactions={data.transactions}
+                  settlements={data.settlements}
+                  role={role}
+                  onAdd={() => {
+                    setEditingTx(null);
+                    setTxModalOpen(true);
+                  }}
+                  onEdit={(tx) => {
+                    setEditingTx(tx);
+                    setTxModalOpen(true);
+                  }}
+                  onCancel={(tx) => setCancelTarget({ kind: 'tx', item: tx })}
+                  onCancelSettlement={(s) =>
+                    setCancelTarget({ kind: 'settlement', item: s })
+                  }
+                />
+              )}
+
+              {activeTab === 'settlements' && (
+                <SettlementsView
+                  settlements={data.settlements}
+                  role={role}
+                  onAdd={() => {
+                    setPrefillTransfer(null);
+                    setSettlementModalOpen(true);
+                  }}
+                  onCancel={(s) => setCancelTarget({ kind: 'settlement', item: s })}
+                />
+              )}
+            </>
+          )}
+        </div>
       </main>
 
       {role === 'Admin' && data && (

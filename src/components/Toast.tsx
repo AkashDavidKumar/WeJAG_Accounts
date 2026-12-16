@@ -14,15 +14,15 @@ interface ToastContainerProps {
 
 export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex max-w-sm flex-col gap-2">
+    <div className="fixed bottom-20 right-4 z-50 flex max-w-sm flex-col gap-2 md:bottom-5">
       <AnimatePresence>
         {toasts.map((toast) => {
           const styles =
             toast.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+              ? 'border-[#84DEC0] bg-[#B4F0D6] text-[#123325]'
               : toast.type === 'error'
-              ? 'border-rose-200 bg-rose-50 text-rose-900'
-              : 'border-slate-200 bg-white text-slate-900';
+              ? 'border-[#E5908B] bg-[#F3A29E] text-[#691916]'
+              : 'border-[#DCD9D0] bg-[#FAF9F6] text-[#1F201D]';
 
           const Icon =
             toast.type === 'success'
@@ -31,13 +31,6 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
               ? AlertCircle
               : Info;
 
-          const iconColor =
-            toast.type === 'success'
-              ? 'text-emerald-600'
-              : toast.type === 'error'
-              ? 'text-rose-600'
-              : 'text-indigo-600';
-
           return (
             <motion.div
               key={toast.id}
@@ -45,14 +38,16 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.96 }}
               transition={{ duration: 0.18 }}
-              className={`flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg ${styles}`}
+              className={`flex items-center gap-3 rounded-full border px-4 py-2.5 shadow-lg ${styles}`}
             >
-              <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${iconColor}`} />
-              <p className="flex-1 text-sm font-medium">{toast.message}</p>
+              <Icon className="h-4 w-4 shrink-0" />
+              <p className="flex-1 text-xs font-semibold sm:text-sm">
+                {toast.message}
+              </p>
               <button
                 type="button"
                 onClick={() => onDismiss(toast.id)}
-                className="rounded-md p-0.5 opacity-60 transition hover:opacity-100"
+                className="rounded-full p-0.5 opacity-70 transition hover:opacity-100"
                 aria-label="Dismiss notification"
               >
                 <X className="h-4 w-4" />

@@ -4,10 +4,18 @@
  * ============================================================================
  *
  * Required Script Properties (Project Settings -> Script Properties):
- *   - ADMIN_PASSCODE   : Passcode for the Admin co-founder (full read/write)
- *   - VIEWER_PASSCODE  : Passcode for the 2 Viewer co-founders (read-only)
  *   - SHEET_ID         : Google Spreadsheet ID
  *   - DRIVE_FOLDER_ID  : Google Drive Folder ID for receipt & proof uploads
+ *   - (Optional fallback) ADMIN_PASSCODE / VIEWER_PASSCODE
+ *
+ * Sheets:
+ *   - Users        : Username | Password | Role (Admin or Viewer)
+ *   - Members      : MemberID | Name | Role
+ *   - Transactions : ID | Date | Title | Category | Type | TotalAmount | PaidBy |
+ *                    SplitMode | ShareM1 | ShareM2 | ShareM3 | ReceiptURL |
+ *                    Status | Notes | CreatedAt | UpdatedAt
+ *   - Settlements  : ID | Date | FromMember | ToMember | Amount | PaymentMode |
+ *                    ProofURL | Status | Notes | CreatedAt
  *
  * Deployment:
  *   Deploy -> New deployment -> Web app
@@ -20,12 +28,14 @@
 // ----------------------------------------------------------------------------
 
 var SHEET_NAMES = {
+  USERS: 'Users',
   MEMBERS: 'Members',
   TRANSACTIONS: 'Transactions',
   SETTLEMENTS: 'Settlements',
 };
 
 var HEADERS = {
+  Users: ['Username', 'Password', 'Role'],
   Members: ['MemberID', 'Name', 'Role'],
   Transactions: [
     'ID',
@@ -79,22 +89,6 @@ function jsonResponse_(payload) {
   );
 }
 
-/**
- * Validates the provided passcode/token against Script Properties.
- * Returns 'Admin', 'Viewer', or null if invalid.
- */
-function authenticate_(token) {
-  if (!token || typeof token !== 'string') return null;
-  var cfg = getConfig_();
-  if (cfg.adminPasscode && token === cfg.adminPasscode) {
-    return 'Admin';
-  }
-  if (cfg.viewerPasscode && token === cfg.viewerPasscode) {
-    return 'Viewer';
-  }
-  return null;
-}
-
 function getSpreadsheet_() {
   var cfg = getConfig_();
   if (!cfg.sheetId) {
@@ -103,14 +97,69 @@ function getSpreadsheet_() {
   return SpreadsheetApp.openById(cfg.sheetId);
 }
 
+/**
+ * Validates username & password against the Users sheet.
+ * Returns { username, role } or null.
+ */
+function authenticateCredentials_(username, password) {
+  if (!username || !password) return null;
+  var ss = getSpreadsheet_();
+  var usersSheet = ss.getSheetByName(SHEET_NAMES.USERS);
+  if (!usersSheet || usersSheet.getLastRow() <= 1) return null;
+
+  var rows = usersSheet.getRange(2, 1, usersSheet.getLastRow() - 1, 3).getValues();
+  var cleanUser = String(username).trim().toLowerCase();
+  var cleanPass = String(password);
+
+  for (var i = 0; i < rows.length; i++) {
+    var rowUser = String(rows[i][0] || '').trim().toLowerCase();
+    var rowPass = String(rows[i][1] || '');
+    var rowRole = String(rows[i][2] || '').trim();
+    if (rowUser && rowUser === cleanUser && rowPass === cleanPass) {
+      var normalizedRole = rowRole.toLowerCase() === 'admin' ? 'Admin' : 'Viewer';
+      return {
+        username: String(rows[i][0]).trim(),
+        role: normalizedRole,
+      };
+    }
+  }
+  return null;
+}
+
+/**
+ * Validates a session token ("username:password" or legacy passcode).
+ * Returns { username, role } or null if invalid.
+ */
+function authenticate_(token) {
+  if (!token || typeof token !== 'string') return null;
+
+  var colonIdx = token.indexOf(':');
+  if (colonIdx > 0) {
+    var uname = token.substring(0, colonIdx);
+    var pwd = token.substring(colonIdx + 1);
+    var userAuth = authenticateCredentials_(uname, pwd);
+    if (userAuth) return userAuth;
+  }
+
+  // Optional legacy fallback via Script Properties
+  var cfg = getConfig_();
+  if (cfg.adminPasscode && token === cfg.adminPasscode) {
+    return { username: 'Admin', role: 'Admin' };
+  }
+  if (cfg.viewerPasscode && token === cfg.viewerPasscode) {
+    return { username: 'Viewer', role: 'Viewer' };
+  }
+  return null;
+}
+
 // ----------------------------------------------------------------------------
 // Auto-Setup Helper
 // ----------------------------------------------------------------------------
 
 /**
  * Run this function once from the Apps Script Editor after setting SHEET_ID
- * in Script Properties. It creates the 3 tabs with formatted headers and
- * seeds the 3 default co-founders if the Members sheet is empty.
+ * in Script Properties. It creates the 4 tabs (Users, Members, Transactions,
+ * Settlements) with formatted headers and seeds default rows if empty.
  */
 function setupSheets() {
   var ss = getSpreadsheet_();
@@ -131,11 +180,21 @@ function setupSheets() {
       var headerRange = sheet.getRange(1, 1, 1, expectedHeaders.length);
       headerRange.setValues([expectedHeaders]);
       headerRange.setFontWeight('bold');
-      headerRange.setBackground('#1e293b');
+      headerRange.setBackground('#0f172a');
       headerRange.setFontColor('#ffffff');
       sheet.setFrozenRows(1);
     }
   });
+
+  // Seed default users if Users tab has no data rows
+  var usersSheet = ss.getSheetByName(SHEET_NAMES.USERS);
+  if (usersSheet.getLastRow() <= 1) {
+    usersSheet.getRange(2, 1, 3, 3).setValues([
+      ['admin', 'admin123', 'Admin'],
+      ['founder2', 'view123', 'Viewer'],
+      ['founder3', 'view123', 'Viewer'],
+    ]);
+  }
 
   // Seed 3 co-founders if Members tab has no data rows
   var membersSheet = ss.getSheetByName(SHEET_NAMES.MEMBERS);
@@ -164,23 +223,24 @@ function doGet(e) {
     var action = params.action || 'getData';
     var token = params.token || '';
 
-    if (action === 'verifyAuth') {
-      var authRole = authenticate_(token);
-      if (!authRole) {
-        return jsonResponse_({ success: false, error: 'Invalid access passcode.' });
-      }
-      return jsonResponse_({ success: true, role: authRole });
+    var auth = authenticate_(token);
+    if (!auth) {
+      return jsonResponse_({ success: false, error: 'Unauthorized: Invalid credentials.' });
     }
 
-    var role = authenticate_(token);
-    if (!role) {
-      return jsonResponse_({ success: false, error: 'Unauthorized: Invalid token.' });
+    if (action === 'verifyAuth') {
+      return jsonResponse_({
+        success: true,
+        role: auth.role,
+        username: auth.username,
+      });
     }
 
     if (action === 'getData') {
       return jsonResponse_({
         success: true,
-        role: role,
+        role: auth.role,
+        username: auth.username,
         data: fetchAllData_(),
       });
     }
@@ -205,34 +265,46 @@ function doPost(e) {
     var action = body.action || '';
     var token = body.token || '';
 
-    // Auth verification endpoint (works via POST too)
+    // Auth verification endpoint (supports username + password payload or token)
     if (action === 'verifyAuth') {
-      var verifiedRole = authenticate_(token);
-      if (!verifiedRole) {
-        return jsonResponse_({ success: false, error: 'Invalid access passcode.' });
+      var payload = body.payload || {};
+      var verified =
+        payload.username && payload.password
+          ? authenticateCredentials_(payload.username, payload.password)
+          : authenticate_(token);
+
+      if (!verified) {
+        return jsonResponse_({
+          success: false,
+          error: 'Invalid username or password.',
+        });
       }
-      return jsonResponse_({ success: true, role: verifiedRole });
+      return jsonResponse_({
+        success: true,
+        role: verified.role,
+        username: verified.username,
+      });
     }
 
-    var role = authenticate_(token);
-    if (!role) {
-      return jsonResponse_({ success: false, error: 'Unauthorized: Invalid token.' });
+    var auth = authenticate_(token);
+    if (!auth) {
+      return jsonResponse_({ success: false, error: 'Unauthorized: Invalid credentials.' });
     }
 
-    // Read-only action via POST (optional convenience)
     if (action === 'getData') {
       return jsonResponse_({
         success: true,
-        role: role,
+        role: auth.role,
+        username: auth.username,
         data: fetchAllData_(),
       });
     }
 
     // All write actions require Admin role
-    if (role !== 'Admin') {
+    if (auth.role !== 'Admin') {
       return jsonResponse_({
         success: false,
-        error: 'Forbidden: Admin passcode required for write operations.',
+        error: 'Forbidden: Admin access required for write operations.',
       });
     }
 
@@ -308,7 +380,6 @@ function sheetToObjects_(sheet) {
       var key = headers[j];
       var val = row[j];
       if (val instanceof Date) {
-        // Format Date cells as YYYY-MM-DD or ISO string
         if (key === 'Date') {
           val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
         } else {
@@ -356,10 +427,6 @@ function fetchAllData_() {
 // Google Drive Upload Helper
 // ----------------------------------------------------------------------------
 
-/**
- * Uploads a base64-encoded file to the configured Google Drive folder,
- * sets "Anyone with the link can view" permissions, and returns the Drive URL.
- */
 function saveFileToDrive_(fileObj, prefix) {
   if (!fileObj || !fileObj.base64) return '';
 
@@ -370,7 +437,6 @@ function saveFileToDrive_(fileObj, prefix) {
 
   var folder = DriveApp.getFolderById(cfg.driveFolderId);
   var rawBase64 = fileObj.base64;
-  // Strip data URL prefix if present (e.g. "data:image/png;base64,...")
   if (rawBase64.indexOf(',') !== -1) {
     rawBase64 = rawBase64.split(',')[1];
   }
@@ -488,7 +554,7 @@ function updateTransaction_(payload) {
       }
 
       var updatedRow = [
-        data[i][0], // ID
+        data[i][0],
         payload.date || data[i][1],
         payload.title || data[i][2],
         payload.category || data[i][3],
@@ -500,9 +566,9 @@ function updateTransaction_(payload) {
         shareM2,
         shareM3,
         receiptUrl,
-        data[i][12], // Status preserved
+        data[i][12],
         payload.notes !== undefined ? payload.notes : data[i][13],
-        data[i][14], // CreatedAt preserved
+        data[i][14],
         now,
       ];
 
@@ -541,8 +607,8 @@ function cancelTransaction_(id) {
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][0]) === String(id)) {
       var rowNum = i + 1;
-      sheet.getRange(rowNum, 13).setValue('Cancelled'); // Status column (M = 13)
-      sheet.getRange(rowNum, 16).setValue(now); // UpdatedAt column (P = 16)
+      sheet.getRange(rowNum, 13).setValue('Cancelled');
+      sheet.getRange(rowNum, 16).setValue(now);
       return id;
     }
   }
@@ -598,7 +664,7 @@ function cancelSettlement_(id) {
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][0]) === String(id)) {
       var rowNum = i + 1;
-      sheet.getRange(rowNum, 8).setValue('Cancelled'); // Status column (H = 8)
+      sheet.getRange(rowNum, 8).setValue('Cancelled');
       return id;
     }
   }

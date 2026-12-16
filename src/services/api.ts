@@ -16,8 +16,11 @@ export const IS_MOCK_MODE = API_URL.length === 0;
 // Realistic In-Memory Mock Data (used when VITE_API_URL is empty)
 // ---------------------------------------------------------------------------
 
-const MOCK_ADMIN_PASSCODE = 'admin123';
-const MOCK_VIEWER_PASSCODE = 'view123';
+const MOCK_USERS: { username: string; password: string; role: MemberRole }[] = [
+  { username: 'admin', password: 'admin123', role: 'Admin' },
+  { username: 'founder2', password: 'view123', role: 'Viewer' },
+  { username: 'founder3', password: 'view123', role: 'Viewer' },
+];
 
 const nowMonthPrefix = (() => {
   const d = new Date();
@@ -200,31 +203,60 @@ async function postToAppsScript<T>(
 // Public API Methods
 // ---------------------------------------------------------------------------
 
-export async function verifyAuth(passcode: string): Promise<{ role: MemberRole }> {
-  const clean = passcode.trim();
-  if (!clean) {
-    throw new Error('Please enter an access passcode.');
+export async function verifyAuth(
+  username: string,
+  password: string
+): Promise<{ role: MemberRole; username: string; token: string }> {
+  const cleanUser = username.trim();
+  if (!cleanUser || !password) {
+    throw new Error('Please enter both username and password.');
   }
 
   if (IS_MOCK_MODE) {
     await sleep(350);
-    if (clean === MOCK_ADMIN_PASSCODE) return { role: 'Admin' };
-    if (clean === MOCK_VIEWER_PASSCODE) return { role: 'Viewer' };
-    throw new Error('Invalid passcode. Try admin123 or view123 in demo mode.');
+    const matched = MOCK_USERS.find(
+      (u) =>
+        u.username.toLowerCase() === cleanUser.toLowerCase() &&
+        u.password === password
+    );
+    if (!matched) {
+      throw new Error(
+        'Invalid credentials. Try admin / admin123 or founder2 / view123 in demo mode.'
+      );
+    }
+    return {
+      role: matched.role,
+      username: matched.username,
+      token: `${matched.username}:${password}`,
+    };
   }
 
-  const res = await postToAppsScript<{ success: true; role: MemberRole }>(
-    'verifyAuth',
-    clean
-  );
-  return { role: res.role };
+  const res = await postToAppsScript<{
+    success: true;
+    role: MemberRole;
+    username: string;
+  }>('verifyAuth', '', { username: cleanUser, password });
+
+  return {
+    role: res.role,
+    username: res.username || cleanUser,
+    token: `${res.username || cleanUser}:${password}`,
+  };
 }
 
-export async function fetchAllData(token: string): Promise<{ role: MemberRole; data: AppData }> {
+export async function fetchAllData(
+  token: string
+): Promise<{ role: MemberRole; username?: string; data: AppData }> {
   if (IS_MOCK_MODE) {
     await sleep(300);
-    const role: MemberRole = token === MOCK_ADMIN_PASSCODE ? 'Admin' : 'Viewer';
-    return { role, data: cloneMockData() };
+    const [uname, pwd] = token.split(':');
+    const matched = MOCK_USERS.find(
+      (u) =>
+        u.username.toLowerCase() === (uname || '').toLowerCase() &&
+        u.password === pwd
+    );
+    const role: MemberRole = matched?.role || 'Viewer';
+    return { role, username: matched?.username || uname, data: cloneMockData() };
   }
 
   const url = `${API_URL}?action=getData&token=${encodeURIComponent(token)}`;
@@ -236,7 +268,7 @@ export async function fetchAllData(token: string): Promise<{ role: MemberRole; d
   if (!res.success) {
     throw new Error(res.error || 'Failed to load data');
   }
-  return { role: res.role, data: res.data };
+  return { role: res.role, username: res.username, data: res.data };
 }
 
 export async function addTransaction(

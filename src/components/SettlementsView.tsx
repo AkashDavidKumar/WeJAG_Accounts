@@ -36,20 +36,16 @@ export function SettlementsView({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900">
+          <h2 className="text-2xl font-bold tracking-tight text-[#1F201D]">
             Settlements
           </h2>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-[#6B6D68]">
             History of repayments between co-founders.
           </p>
         </div>
 
         {isAdmin && (
-          <button
-            type="button"
-            onClick={onAdd}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
-          >
+          <button type="button" onClick={onAdd} className="ui-btn-primary">
             <Plus className="h-4 w-4" />
             Record Settlement
           </button>
@@ -57,70 +53,70 @@ export function SettlementsView({
       </div>
 
       {sorted.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center">
-          <ArrowLeftRight className="mb-3 h-10 w-10 text-slate-300" />
-          <p className="text-sm font-semibold text-slate-700">
+        <div className="ui-card flex flex-col items-center justify-center border-dashed py-14 text-center">
+          <ArrowLeftRight className="mb-3 h-10 w-10 text-[#B8B5AC]" />
+          <p className="text-sm font-semibold text-[#2B2C28]">
             No settlements recorded yet
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[#6B6D68]">
             Repayments between co-founders will appear here.
           </p>
         </div>
       ) : (
         <>
           {/* Desktop Table */}
-          <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
+          <div className="ui-card hidden overflow-hidden md:block">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <thead className="border-b border-[#EAE8E1] bg-[#FAF9F6] text-xs font-semibold uppercase tracking-wider text-[#6B6D68]">
                   <tr>
-                    <th className="px-4 py-3">Date</th>
-                    <th className="px-4 py-3">Transfer</th>
-                    <th className="px-4 py-3">Mode</th>
-                    <th className="px-4 py-3">Notes</th>
-                    <th className="px-4 py-3 text-right">Amount</th>
-                    <th className="px-4 py-3 text-center">Proof</th>
-                    {isAdmin && <th className="px-4 py-3 text-right">Actions</th>}
+                    <th className="px-4 py-3.5">Date</th>
+                    <th className="px-4 py-3.5">Transfer</th>
+                    <th className="px-4 py-3.5">Mode</th>
+                    <th className="px-4 py-3.5">Notes</th>
+                    <th className="px-4 py-3.5 text-right">Amount</th>
+                    <th className="px-4 py-3.5 text-center">Proof</th>
+                    {isAdmin && <th className="px-4 py-3.5 text-right">Actions</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#EAE8E1]">
                   {sorted.map((s) => {
                     const isCancelled = s.Status === 'Cancelled';
                     return (
                       <tr
                         key={s.ID}
-                        className={`transition hover:bg-slate-50/70 ${
-                          isCancelled ? 'bg-slate-50/60 opacity-60' : ''
+                        className={`transition hover:bg-[#FAF9F6] ${
+                          isCancelled ? 'bg-[#F8F7F4] opacity-60' : ''
                         }`}
                       >
-                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-[#6B6D68]">
                           {s.Date}
                         </td>
                         <td className="px-4 py-3">
-                          <div className="flex items-center gap-2 font-medium text-slate-900">
+                          <div className="flex items-center gap-2 font-semibold text-[#1F201D]">
                             <span className={isCancelled ? 'line-through' : ''}>
                               {s.FromMember}
                             </span>
-                            <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+                            <ArrowRight className="h-3.5 w-3.5 text-[#868882]" />
                             <span className={isCancelled ? 'line-through' : ''}>
                               {s.ToMember}
                             </span>
                             {isCancelled && (
-                              <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
+                              <span className="rounded-full border border-[#E5908B] bg-[#F3A29E]/80 px-2 py-0.5 text-[10px] font-semibold text-[#691916]">
                                 Cancelled
                               </span>
                             )}
                           </div>
                         </td>
                         <td className="px-4 py-3">
-                          <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">
+                          <span className="rounded-full border border-[#84DEC0] bg-[#D9F7EA] px-2.5 py-0.5 text-xs font-semibold text-[#123325]">
                             {s.PaymentMode}
                           </span>
                         </td>
-                        <td className="max-w-xs truncate px-4 py-3 text-xs text-slate-500">
+                        <td className="max-w-xs truncate px-4 py-3 text-xs text-[#6B6D68]">
                           {s.Notes || '—'}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right font-mono font-semibold text-emerald-700">
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-mono font-semibold text-[#176846]">
                           {formatINR(s.Amount)}
                         </td>
                         <td className="px-4 py-3 text-center">
@@ -130,12 +126,12 @@ export function SettlementsView({
                               target="_blank"
                               rel="noreferrer"
                               title="Open proof"
-                              className="inline-flex items-center justify-center rounded-lg p-1.5 text-indigo-600 transition hover:bg-indigo-50"
+                              className="inline-flex items-center justify-center rounded-full p-1.5 text-[#176846] transition hover:bg-[#D9F7EA]"
                             >
                               <ExternalLink className="h-4 w-4" />
                             </a>
                           ) : (
-                            <span className="text-xs text-slate-300">—</span>
+                            <span className="text-xs text-[#C8C7C1]">—</span>
                           )}
                         </td>
                         {isAdmin && (
@@ -145,7 +141,7 @@ export function SettlementsView({
                                 type="button"
                                 onClick={() => onCancel(s)}
                                 title="Cancel settlement"
-                                className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
+                                className="rounded-full p-1.5 text-[#6B6D68] transition hover:bg-[#F3A29E]/50 hover:text-[#691916]"
                               >
                                 <Ban className="h-4 w-4" />
                               </button>
@@ -167,37 +163,35 @@ export function SettlementsView({
               return (
                 <div
                   key={s.ID}
-                  className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-xs ${
-                    isCancelled ? 'opacity-65' : ''
-                  }`}
+                  className={`ui-card p-4 ${isCancelled ? 'opacity-65' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                      <p className="flex items-center gap-1.5 text-sm font-semibold text-[#1F201D]">
                         <span>{s.FromMember}</span>
-                        <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+                        <ArrowRight className="h-3.5 w-3.5 text-[#868882]" />
                         <span>{s.ToMember}</span>
                       </p>
-                      <p className="mt-0.5 font-mono text-xs text-slate-500">
+                      <p className="mt-0.5 font-mono text-xs text-[#6B6D68]">
                         {s.Date}
                       </p>
                     </div>
-                    <span className="font-mono text-base font-bold text-emerald-700">
+                    <span className="font-mono text-base font-bold text-[#176846]">
                       {formatINR(s.Amount)}
                     </span>
                   </div>
 
                   {s.Notes && (
-                    <p className="mt-2 text-xs text-slate-500">{s.Notes}</p>
+                    <p className="mt-2 text-xs text-[#6B6D68]">{s.Notes}</p>
                   )}
 
                   <div className="mt-3 flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
-                      <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">
+                      <span className="rounded-full border border-[#84DEC0] bg-[#D9F7EA] px-2.5 py-0.5 text-xs font-semibold text-[#123325]">
                         {s.PaymentMode}
                       </span>
                       {isCancelled && (
-                        <span className="rounded-md bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">
+                        <span className="rounded-full border border-[#E5908B] bg-[#F3A29E]/80 px-2.5 py-0.5 text-xs font-semibold text-[#691916]">
                           Cancelled
                         </span>
                       )}
@@ -209,7 +203,7 @@ export function SettlementsView({
                           href={s.ProofURL}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-indigo-600"
+                          className="ui-btn-secondary px-2.5 py-1 text-xs text-[#176846]"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                           Proof
@@ -219,7 +213,7 @@ export function SettlementsView({
                         <button
                           type="button"
                           onClick={() => onCancel(s)}
-                          className="rounded-lg border border-rose-200 p-1.5 text-rose-600"
+                          className="rounded-full border border-[#E5908B] bg-[#F3A29E]/50 p-1.5 text-[#691916]"
                         >
                           <Ban className="h-3.5 w-3.5" />
                         </button>

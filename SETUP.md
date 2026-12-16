@@ -24,15 +24,14 @@ This guide walks you through setting up the Google Sheets database, Google Drive
 1. From your Google Sheet, click **Extensions → Apps Script** (or go to [script.google.com](https://script.google.com) and create a new project).
 2. Replace the default `Code.gs` contents with the entire code from `backend/Code.gs`.
 3. Click **Save** (`Ctrl+S` / `Cmd+S`).
-4. In the left sidebar, click **Project Settings** (gear icon) → scroll down to **Script Properties** → click **Add script property** and add these 4 properties:
-   - `ADMIN_PASSCODE` — Strong passcode for the Admin co-founder (full read/write)
-   - `VIEWER_PASSCODE` — Passcode for the 2 Viewer co-founders (read-only)
+4. In the left sidebar, click **Project Settings** (gear icon) → scroll down to **Script Properties** → click **Add script property** and add these 2 required properties:
    - `SHEET_ID` — Your Google Spreadsheet ID from Step 1
    - `DRIVE_FOLDER_ID` — Your Google Drive Folder ID from Step 1
 5. Switch back to the **Editor** (`</>` icon), select `setupSheets` in the function dropdown at the top, and click **Run**.
 6. Approve the Google permissions prompt when asked (Spreadsheet + Drive access).
-7. Verify in your Google Sheet that the 3 tabs (`Members`, `Transactions`, `Settlements`) were created with formatted headers and 3 seeded members.
-   - Update the 3 member names in the `Members` tab (`Founder 1`, `Founder 2`, `Founder 3`) to your actual co-founder names (keep `MemberID` as `M1`, `M2`, `M3`).
+7. Verify in your Google Sheet that the 4 tabs (`Users`, `Members`, `Transactions`, `Settlements`) were created with formatted headers and default rows:
+   - In the `Users` tab (`Username | Password | Role`), change the default seeded credentials (`admin / admin123`, `founder2 / view123`, `founder3 / view123`) to your team's actual usernames, passwords, and roles (`Admin` or `Viewer`).
+   - In the `Members` tab (`MemberID | Name | Role`), update `Founder 1`, `Founder 2`, `Founder 3` to your actual co-founder names (keep `MemberID` as `M1`, `M2`, `M3`).
 
 ---
 

@@ -15,7 +15,9 @@ export type TransactionCategory =
   | 'Marketing'
   | 'Legal'
   | 'Hardware'
-  | 'Misc';
+  | 'Misc'
+  | 'Others'
+  | (string & {});
 
 export type SplitMode = 'Equal' | 'Custom';
 export type RecordStatus = 'Active' | 'Cancelled';
